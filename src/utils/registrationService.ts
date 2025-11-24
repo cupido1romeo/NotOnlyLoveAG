@@ -6,7 +6,12 @@ import { User as SupabaseUser } from '@supabase/supabase-js'
 export class RegistrationService {
   static async completeRegistration(user: SupabaseUser, registrationData: RegistrationData) {
     try {
-      // 1. Create or update user profile
+      console.log('RegistrationService: Starting registration completion...')
+      console.log('RegistrationService: User ID:', user.id)
+      console.log('RegistrationService: Registration data:', registrationData)
+
+      // 1. Create or update user profile using upsert
+      console.log('RegistrationService: Step 1 - Creating user data object...')
       const userData = {
         id: user.id,
         email: user.email!,
@@ -22,28 +27,45 @@ export class RegistrationService {
         looking_for_age_min: registrationData.preferences.lookingForAgeRange?.min ?? 18,
         looking_for_age_max: registrationData.preferences.lookingForAgeRange?.max ?? 50
       }
+      console.log('RegistrationService: User data prepared:', userData)
 
-      // Check if user exists
-      const { data: existingUser } = await userDb.getById(user.id)
+      // Try to create user first, if it fails (user exists), update instead
+      console.log('RegistrationService: Attempting to create user...')
 
-      let userResult
-      if (existingUser) {
-        userResult = await userDb.update(user.id, userData)
+      let savedUser
+      let userError
+
+      // First try to create
+      const createResult = await userDb.create(userData)
+
+      if (createResult.error) {
+        // If create failed (likely user already exists), try update
+        console.log('RegistrationService: Create failed, trying update...', createResult.error)
+        const updateResult = await userDb.update(user.id, userData)
+        savedUser = updateResult.data
+        userError = updateResult.error
       } else {
-        userResult = await userDb.create(userData)
+        savedUser = createResult.data
+        userError = null
       }
 
-      if (userResult.error) {
-        throw new Error(`Failed to save user data: ${userResult.error.message}`)
+      console.log('RegistrationService: User save result:', { data: savedUser, error: userError })
+
+      if (userError) {
+        throw new Error(`Failed to save user data: ${userError.message}`)
       }
 
       // 2. Save photos
+      console.log('RegistrationService: Step 2 - Saving photos...')
       if (registrationData.photos && registrationData.photos.length > 0) {
+        console.log(`RegistrationService: Uploading ${registrationData.photos.length} photos...`)
         // First, upload photos to Supabase Storage
         const photoUrls = await this.uploadPhotos(user.id, registrationData.photos)
+        console.log('RegistrationService: Photo URLs:', photoUrls)
 
         // Then save photo records to database
         for (let i = 0; i < photoUrls.length; i++) {
+          console.log(`RegistrationService: Saving photo ${i + 1}/${photoUrls.length}...`)
           const photoResult = await photoDb.add(
             user.id,
             photoUrls[i],
@@ -55,12 +77,18 @@ export class RegistrationService {
             console.error(`Failed to save photo ${i}:`, photoResult.error)
           }
         }
+      } else {
+        console.log('RegistrationService: No photos to upload')
       }
 
       // 3. Save interests
+      console.log('RegistrationService: Step 3 - Saving interests...')
       if (registrationData.interests && registrationData.interests.length > 0) {
+        console.log(`RegistrationService: Processing ${registrationData.interests.length} interests...`)
         // Get all interests from database to match names with IDs
         const { data: allInterests } = await interestDb.getAll()
+        console.log('RegistrationService: All interests from DB:', allInterests)
+
         if (allInterests) {
           const selectedInterestIds = allInterests
             .filter((interest: { name: string; name_ar: string }) =>
@@ -69,23 +97,30 @@ export class RegistrationService {
             )
             .map((interest: { id: string }) => interest.id)
 
+          console.log('RegistrationService: Selected interest IDs:', selectedInterestIds)
           const interestResult = await interestDb.replaceUserInterests(user.id, selectedInterestIds)
 
           if (interestResult.error) {
             console.error('Failed to save interests:', interestResult.error)
           }
         }
+      } else {
+        console.log('RegistrationService: No interests to save')
       }
 
       // 4. Mark registration as complete
+      console.log('RegistrationService: Step 4 - Marking registration as complete...')
       const completeResult = await userDb.completeRegistration(user.id)
+      console.log('RegistrationService: Complete registration result:', completeResult)
+
       if (completeResult.error) {
         throw new Error(`Failed to complete registration: ${completeResult.error.message}`)
       }
 
+      console.log('RegistrationService: Registration completed successfully!')
       return { success: true, data: completeResult.data }
     } catch (error) {
-      console.error('Registration completion failed:', error)
+      console.error('RegistrationService: Registration completion failed with error:', error)
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -101,7 +136,7 @@ export class RegistrationService {
         const fileName = `${userId}/photo_${index}_${Date.now()}.${fileExt}`
 
         // Upload to Supabase Storage
-        const { data, error } = await supabase.storage
+        const { error } = await supabase.storage
           .from('user-photos')
           .upload(fileName, photo.file, {
             cacheControl: '3600',

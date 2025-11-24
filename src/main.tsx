@@ -6,6 +6,7 @@ import { AppProvider } from './context/AppContext.tsx'
 import { AuthProvider } from './context/AuthContext.tsx'
 import './styles/index.css'
 
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

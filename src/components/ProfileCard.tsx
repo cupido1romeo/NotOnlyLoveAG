@@ -103,9 +103,9 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
         </p>
 
         {/* Interests */}
-        {user.interests.length > 0 && (
+        {(user.interests?.length || 0) > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
-            {user.interests.slice(0, 3).map((interest, index) => (
+            {user.interests?.slice(0, 3).map((interest, index) => (
               <span
                 key={index}
                 className="bg-tinder-pink/10 text-tinder-pink px-2 py-1 rounded-full text-xs font-medium"
@@ -113,9 +113,9 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
                 {interest}
               </span>
             ))}
-            {user.interests.length > 3 && (
+            {(user.interests?.length || 0) > 3 && (
               <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs">
-                +{user.interests.length - 3} more
+                +{(user.interests?.length || 0) - 3} more
               </span>
             )}
           </div>

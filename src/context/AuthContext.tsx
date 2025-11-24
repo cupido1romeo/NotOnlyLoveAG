@@ -99,19 +99,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Get initial session
     const getInitialSession = async () => {
       console.log('AuthContext: Getting initial session...')
-      const { data } = await auth.getSession()
-      console.log('AuthContext: Initial session data:', data)
-      setSession(data.session)
-      setUser(data.session?.user ?? null)
+      try {
+        // Create a timeout promise to prevent infinite loading
+        const timeoutPromise = new Promise<{ data: { session: Session | null } }>((_, reject) =>
+          setTimeout(() => reject(new Error('Session retrieval timeout')), 3000)
+        )
 
-      if (data.session?.user) {
-        console.log('AuthContext: User found, loading profile:', data.session.user.id)
-        await loadUserProfile(data.session.user.id)
-      } else {
-        console.log('AuthContext: No user in initial session')
+        // Race between session retrieval and timeout
+        const { data } = await Promise.race([
+          auth.getSession(),
+          timeoutPromise
+        ])
+
+        console.log('AuthContext: Initial session data:', data)
+        setSession(data.session)
+        setUser(data.session?.user ?? null)
+
+        if (data.session?.user) {
+          console.log('AuthContext: User found, loading profile:', data.session.user.id)
+          // Don't await profile loading to prevent blocking the UI
+          loadUserProfile(data.session.user.id).catch(e => console.error('Profile load error:', e))
+        } else {
+          console.log('AuthContext: No user in initial session')
+        }
+      } catch (error) {
+        console.error('AuthContext: Error getting initial session:', error)
+        // Ensure we don't leave the app in a broken state
+        setSession(null)
+        setUser(null)
+      } finally {
+        setLoading(false)
       }
-
-      setLoading(false)
     }
 
     getInitialSession()

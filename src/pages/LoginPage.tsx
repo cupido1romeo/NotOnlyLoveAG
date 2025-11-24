@@ -230,8 +230,41 @@ const LoginPage: React.FC = () => {
           </div>
         </motion.div>
       )}
-      {/* Dev Tool: Seed DB */}
-      <div className="absolute top-4 right-4 z-50">
+      {/* Dev Tool: Seed DB & Check DB */}
+      <div className="absolute top-4 right-4 z-50 flex gap-2">
+        <button
+          onClick={async (e) => {
+            const btn = e.currentTarget
+            btn.disabled = true
+            btn.textContent = 'Checking...'
+            try {
+              const { supabase } = await import('../lib/supabase')
+              const { count, error } = await supabase
+                .from('users')
+                .select('*', { count: 'exact', head: true })
+
+              console.log('DB Check Result:', { count, error })
+
+              if (error) {
+                btn.textContent = 'Error'
+                console.error('DB Check Error:', error)
+              } else {
+                btn.textContent = `Count: ${count}`
+              }
+            } catch (err) {
+              console.error(err)
+              btn.textContent = 'Error'
+            } finally {
+              setTimeout(() => {
+                btn.textContent = 'Check DB'
+                btn.disabled = false
+              }, 5000)
+            }
+          }}
+          className="bg-blue-800 text-white text-xs px-2 py-1 rounded opacity-50 hover:opacity-100 disabled:opacity-75"
+        >
+          Check DB
+        </button>
         <button
           onClick={async (e) => {
             const btn = e.currentTarget

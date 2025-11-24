@@ -122,11 +122,7 @@ function generateVariables(
         }
         break
       case 'city':
-        if (typeof receiver.location === 'string') {
-          variables.city = receiver.location.split('،')[0]
-        } else {
-          variables.city = receiver.location?.city || ''
-        }
+        variables.city = receiver.location?.city || receiver.location?.name || ''
         break
       case 'occupation':
         variables.occupation = receiver.occupation || 'ظ…ط¬ط§ظ„ظƒ ط§ظ„ظ…ظ‡ظ†ظٹ'

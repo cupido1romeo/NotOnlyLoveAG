@@ -95,7 +95,16 @@ export const userDb = {
 
   // Get potential matches
   getPotentialMatches: async (userId: string, limit: number = 10) => {
-    const { data, error } = await supabase
+    // First, get IDs of users already swiped on
+    const { data: swipedUsers } = await supabase
+      .from('swipes')
+      .select('swiped_id')
+      .eq('swiper_id', userId)
+
+    const swipedIds = swipedUsers?.map((s: { swiped_id: string }) => s.swiped_id) || []
+
+    // Then get potential matches, excluding swiped users
+    let query = supabase
       .from('users')
       .select(`
         *,
@@ -106,10 +115,14 @@ export const userDb = {
       `)
       .neq('id', userId)
       .eq('is_registration_complete', true)
-      .not('id', 'in', `(
-        SELECT swiped_id FROM swipes WHERE swiper_id = '${userId}'
-      )`)
       .limit(limit)
+
+    // Only add the not.in filter if there are swiped IDs
+    if (swipedIds.length > 0) {
+      query = query.not('id', 'in', `(${swipedIds.join(',')})`)
+    }
+
+    const { data, error } = await query
 
     return { data, error }
   },

@@ -88,7 +88,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState)
-  const { user, profile } = useAuth()
+  const { profile } = useAuth()
 
   // Load user data when profile is available
   useEffect(() => {

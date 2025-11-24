@@ -46,20 +46,32 @@ const RegistrationPage: React.FC = () => {
 
   const handleSubmit = async () => {
     console.log('RegistrationPage: Submitting with user:', user)
+    console.log('RegistrationPage: Registration data:', data)
+
     if (!user) {
       console.error('No user found for registration')
       return
     }
 
-    const result = await RegistrationService.completeRegistration(user, data as any)
+    try {
+      console.log('RegistrationPage: Calling completeRegistration...')
+      const result = await RegistrationService.completeRegistration(user, data as any)
+      console.log('RegistrationPage: Registration result:', result)
 
-    if (result.success) {
-      // Refresh the user profile to get the updated data
-      await refreshProfile()
-      navigate('/')
-    } else {
-      console.error('Registration failed:', result.error)
-      // TODO: Show error message to user
+      if (result.success) {
+        console.log('RegistrationPage: Registration successful! Refreshing profile...')
+        // Refresh the user profile to get the updated data
+        await refreshProfile()
+        console.log('RegistrationPage: Profile refreshed. Redirecting to /')
+        navigate('/')
+      } else {
+        console.error('RegistrationPage: Registration failed:', result.error)
+        alert(`Registration failed: ${result.error}`)
+        // TODO: Show error message to user
+      }
+    } catch (error) {
+      console.error('RegistrationPage: Exception during registration:', error)
+      alert(`An error occurred: ${error}`)
     }
   }
 

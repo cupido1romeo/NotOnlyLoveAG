@@ -1,4 +1,4 @@
-import { userDb, photoDb, interestDb } from '../lib/database'
+import { userDb, photoDb } from '../lib/database'
 import { Gender, LookingForGender } from '../types/User'
 
 const maleNames = [
@@ -19,24 +19,6 @@ const lastNames = [
     'Al-Amri', 'Al-Kibsi', 'Al-Fayez', 'Al-Jasser', 'Al-Rajhi', 'Al-Turki', 'Al-Sudairi', 'Al-Sheikh', 'Al-Malki'
 ]
 
-const occupations = [
-    { en: 'Software Engineer', ar: 'مهندس برمجيات' },
-    { en: 'Doctor', ar: 'طبيب' },
-    { en: 'Teacher', ar: 'معلم' },
-    { en: 'Business Analyst', ar: 'محلل أعمال' },
-    { en: 'Graphic Designer', ar: 'مصمم جرافيك' },
-    { en: 'Marketing Specialist', ar: 'أخصائي تسويق' },
-    { en: 'Architect', ar: 'مهندس معماري' },
-    { en: 'Entrepreneur', ar: 'رائد أعمال' },
-    { en: 'Pharmacist', ar: 'صيدلي' },
-    { en: 'Accountant', ar: 'محاسب' },
-    { en: 'HR Manager', ar: 'مدير موارد بشرية' },
-    { en: 'Dentist', ar: 'طبيب أسنان' },
-    { en: 'Lawyer', ar: 'محامي' },
-    { en: 'Chef', ar: 'طاهي' },
-    { en: 'Photographer', ar: 'مصور' }
-]
-
 const bios = [
     { en: 'Love traveling and exploring new cultures.', ar: 'أحب السفر واستكشاف ثقافات جديدة.' },
     { en: 'Coffee addict ☕ looking for someone to share a cup with.', ar: 'مدمن قهوة ☕ أبحث عن شخص أشاركه كوباً.' },
@@ -54,15 +36,6 @@ const locations = [
     { city: 'Riyadh', country: 'Saudi Arabia', lat: 24.7136, lng: 46.6753 },
     { city: 'Jeddah', country: 'Saudi Arabia', lat: 21.5433, lng: 39.1728 }
 ]
-
-const interestsList = [
-    'Travel', 'Coffee', 'Art', 'Music', 'Movies', 'Reading', 'Cooking', 'Fitness', 'Technology', 'Fashion',
-    'Photography', 'Gaming', 'Sports', 'Nature', 'History', 'Writing', 'Dancing', 'Yoga', 'Shopping', 'Cars'
-]
-
-// Unsplash collection IDs or keywords for profile photos
-const malePhotoQueries = ['saudi man', 'arab man', 'middle eastern man', 'man portrait']
-const femalePhotoQueries = ['saudi woman', 'arab woman', 'middle eastern woman', 'woman portrait hijab', 'woman portrait']
 
 function getRandomElement<T>(arr: T[]): T {
     return arr[Math.floor(Math.random() * arr.length)]
@@ -87,14 +60,12 @@ export const seedUsers = async () => {
     // For simplicity, we'll assume they might exist or we just use IDs if we had them. 
     // But here we'll just skip linking interests to keep it simple or we'd need to fetch/create them first.
 
-    const users = []
-
     for (let i = 0; i < 50; i++) {
         const isMale = i < 25
         const gender: Gender = isMale ? 'man' : 'woman'
         const firstName = getRandomElement(isMale ? maleNames : femaleNames)
         const lastName = getRandomElement(lastNames)
-        const occupation = getRandomElement(occupations)
+        // const occupation = getRandomElement(occupations) // Unused
         const bio = getRandomElement(bios)
         const location = getRandomElement(locations)
 
@@ -132,14 +103,14 @@ export const seedUsers = async () => {
 
             if (createdUser) {
                 // Add 3 photos
-                const photoQuery = isMale ? getRandomElement(malePhotoQueries) : getRandomElement(femalePhotoQueries)
+                // const photoQuery = isMale ? getRandomElement(malePhotoQueries) : getRandomElement(femalePhotoQueries) // Unused
                 // Using Unsplash source URL for random images
                 // Note: In a real app, you'd want persistent URLs. Source URL changes on refresh.
                 // We'll use a trick with sig parameter to try and get different images
 
                 for (let j = 0; j < 3; j++) {
-                    const sig = Math.floor(Math.random() * 1000)
-                    const photoUrl = `https://source.unsplash.com/random/400x600/?${photoQuery.replace(' ', ',')}&sig=${sig}`
+                    // const sig = Math.floor(Math.random() * 1000) // Unused
+                    // const photoUrl = `https://source.unsplash.com/random/400x600/?${photoQuery.replace(' ', ',')}&sig=${sig}`
                     // Since source.unsplash is deprecated/unreliable, let's use the ones from mockData if possible or generic placeholders
                     // Actually, let's use a reliable placeholder service or just the ones we had + variations
 
