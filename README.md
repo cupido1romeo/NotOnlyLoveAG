@@ -197,13 +197,96 @@ export const translations = {
 - `npm run build` - Build for production
 - `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint
+- `npm run seed` - Seed database with 50 test users (requires service role key)
+
+### Database Seeding
+
+To populate your database with test users for development:
+
+1. **Get your Supabase service role key**:
+   - Go to Supabase Dashboard → Project Settings → API
+   - Copy the `service_role` key (NOT the anon key)
+
+2. **Add to `.env.local`**:
+   ```
+   SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+   ```
+
+3. **Run the seeding script**:
+   ```bash
+   npm run seed
+   ```
+
+This will create 50 test users with:
+- Profile information (name, age, gender, bio)
+- 3 photos per user from Unsplash
+- Locations in Riyadh & Jeddah
+- Bilingual bios (English + Arabic)
+
+> **⚠️ Warning**: The service role key bypasses all Row Level Security. Never commit it to git or expose it in client-side code!
 
 ### Environment Variables
 Required in `.env.local`:
 ```
+# Required for app to function
 VITE_SUPABASE_URL=your_supabase_project_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+
+# Optional: Required only for database seeding
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ```
+
+## Deployment
+
+### Vercel Deployment
+
+The app is configured for automatic deployment on Vercel:
+
+1. **Connect your GitHub repository** to Vercel
+2. **Set environment variables** in Vercel dashboard:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. **Push to main branch** - Vercel will automatically build and deploy
+
+The `vercel.json` file is already configured for SPA routing.
+
+### Production Deployment Checklist
+- ✅ Environment variables set in Vercel
+- ✅ Database schema applied to production Supabase
+- ✅ Storage bucket (`user-photos`) created and set to public
+- ✅ Email confirmation disabled (or configured for production)
+- ⚠️ RLS policies reviewed (see Known Issues below)
+
+## Known Issues & Limitations
+
+### Registration Completion
+Currently, new user registration may hang due to Row Level Security (RLS) policies. Workarounds:
+
+1. **Manual completion script**: Run `src/scripts/complete-my-registration.ts` with the user's ID
+2. **Long-term fix**: Update RLS policies to allow authenticated users to insert their own profiles:
+   ```sql
+   CREATE POLICY "Users can insert own profile" ON users
+     FOR INSERT WITH CHECK (auth.uid() = id);
+   ```
+
+### Test Data
+- The seeded test users (from `npm run seed`) don't have interests populated
+- Profile cards handle this gracefully with null checks
+
+## Troubleshooting
+
+### "Session retrieval timeout" warning
+This warning appears on initial page load but doesn't affect functionality. The app continues to work normally.
+
+### Database query timeouts
+If you see 400 errors when fetching potential matches, check that:
+- Your Supabase RLS policies allow SELECT on the `users` table
+- The `swipes` table exists and has proper policies
+
+### Build errors with Buffer/Node polyfills
+The app uses `vite-plugin-node-polyfills` to handle Node.js modules in the browser. If you encounter issues:
+- Make sure `vite-plugin-node-polyfills` is installed
+- Check that `vite.config.ts` includes the polyfill configuration
 
 ## Contributing
 
