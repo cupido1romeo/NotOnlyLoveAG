@@ -9,7 +9,7 @@ import { Settings, Zap } from 'lucide-react'
 import { User } from '../types/User'
 
 const HomePage: React.FC = () => {
-  const { potentialMatches, swipeUser, matches } = useAppContext()
+  const { potentialMatches, swipeUser, matches, isLoading } = useAppContext()
   const { t, isRTL } = useTranslation()
   const [showMatchModal, setShowMatchModal] = useState(false)
   const [newMatch, setNewMatch] = useState<User | null>(null)
@@ -56,6 +56,14 @@ const HomePage: React.FC = () => {
     setNewMatch(null)
   }
 
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tinder-pink"></div>
+      </div>
+    )
+  }
+
   if (potentialMatches.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-screen p-8 text-center">
@@ -66,7 +74,7 @@ const HomePage: React.FC = () => {
         <p className="text-gray-600 mb-6">
           {t('noMoreProfilesDesc')}
         </p>
-        <button className="btn-primary">
+        <button className="btn-primary" onClick={() => window.location.reload()}>
           {t('expandSearch')}
         </button>
       </div>

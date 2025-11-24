@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { User as AppUser, Gender, LookingForGender, AgeRange } from '../types/User'
+import { Gender, LookingForGender } from '../types/User'
 
 export type DatabaseUser = {
   id: string
@@ -60,7 +60,7 @@ export const userDb = {
       .insert([userData])
       .select()
       .single()
-    
+
     return { data, error }
   },
 
@@ -77,7 +77,7 @@ export const userDb = {
       `)
       .eq('id', id)
       .single()
-    
+
     return { data, error }
   },
 
@@ -89,7 +89,7 @@ export const userDb = {
       .eq('id', id)
       .select()
       .single()
-    
+
     return { data, error }
   },
 
@@ -110,7 +110,7 @@ export const userDb = {
         SELECT swiped_id FROM swipes WHERE swiper_id = '${userId}'
       )`)
       .limit(limit)
-    
+
     return { data, error }
   },
 
@@ -118,14 +118,14 @@ export const userDb = {
   completeRegistration: async (id: string) => {
     const { data, error } = await supabase
       .from('users')
-      .update({ 
+      .update({
         is_registration_complete: true,
         updated_at: new Date().toISOString()
       })
       .eq('id', id)
       .select()
       .single()
-    
+
     return { data, error }
   }
 }
@@ -144,7 +144,7 @@ export const photoDb = {
       }])
       .select()
       .single()
-    
+
     return { data, error }
   },
 
@@ -155,7 +155,7 @@ export const photoDb = {
       .select('*')
       .eq('user_id', userId)
       .order('order_index')
-    
+
     return { data, error }
   },
 
@@ -165,7 +165,7 @@ export const photoDb = {
       .from('photos')
       .delete()
       .eq('id', photoId)
-    
+
     return { data, error }
   },
 
@@ -176,7 +176,7 @@ export const photoDb = {
       .from('photos')
       .update({ is_primary: false })
       .eq('user_id', userId)
-    
+
     // Then set the selected photo as primary
     const { data, error } = await supabase
       .from('photos')
@@ -185,7 +185,7 @@ export const photoDb = {
       .eq('user_id', userId)
       .select()
       .single()
-    
+
     return { data, error }
   }
 }
@@ -198,7 +198,7 @@ export const interestDb = {
       .from('interests')
       .select('*')
       .order('name')
-    
+
     return { data, error }
   },
 
@@ -212,7 +212,7 @@ export const interestDb = {
     const { data, error } = await supabase
       .from('user_interests')
       .insert(userInterests)
-    
+
     return { data, error }
   },
 
@@ -223,12 +223,12 @@ export const interestDb = {
       .from('user_interests')
       .delete()
       .eq('user_id', userId)
-    
+
     // Then add new ones
     if (interestIds.length > 0) {
       return await interestDb.addToUser(userId, interestIds)
     }
-    
+
     return { data: null, error: null }
   },
 
@@ -240,7 +240,7 @@ export const interestDb = {
         interests(*)
       `)
       .eq('user_id', userId)
-    
+
     return { data, error }
   }
 }
@@ -258,7 +258,7 @@ export const swipeDb = {
       }])
       .select()
       .single()
-    
+
     return { data, error }
   },
 
@@ -271,7 +271,7 @@ export const swipeDb = {
       .eq('swiped_id', user1Id)
       .eq('action', 'like')
       .single()
-    
+
     return { data, error }
   }
 }
@@ -282,7 +282,7 @@ export const matchDb = {
   create: async (user1Id: string, user2Id: string) => {
     // Ensure user1Id is always smaller for consistent ordering
     const [smallerId, largerId] = [user1Id, user2Id].sort()
-    
+
     const { data, error } = await supabase
       .from('matches')
       .insert([{
@@ -291,7 +291,7 @@ export const matchDb = {
       }])
       .select()
       .single()
-    
+
     return { data, error }
   },
 
@@ -306,7 +306,47 @@ export const matchDb = {
       `)
       .or(`user1_id.eq.${userId},user2_id.eq.${userId}`)
       .order('created_at', { ascending: false })
-    
+
+    return { data, error }
+  }
+}
+
+// Message operations
+export const messageDb = {
+  // Send a message
+  send: async (matchId: string, senderId: string, content: string) => {
+    const { data, error } = await supabase
+      .from('messages')
+      .insert([{
+        match_id: matchId,
+        sender_id: senderId,
+        content
+      }])
+      .select()
+      .single()
+
+    return { data, error }
+  },
+
+  // Get messages for a match
+  getByMatchId: async (matchId: string) => {
+    const { data, error } = await supabase
+      .from('messages')
+      .select('*')
+      .eq('match_id', matchId)
+      .order('created_at', { ascending: true })
+
+    return { data, error }
+  },
+
+  // Mark messages as read
+  markAsRead: async (matchId: string, userId: string) => {
+    const { data, error } = await supabase
+      .from('messages')
+      .update({ read: true })
+      .eq('match_id', matchId)
+      .neq('sender_id', userId) // Mark messages sent by others as read
+
     return { data, error }
   }
 }

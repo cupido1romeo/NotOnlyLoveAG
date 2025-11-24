@@ -1,20 +1,80 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppContext } from '../context/AppContext'
-import { MessageCircle, Heart, Star } from 'lucide-react'
+import { MessageCircle, Heart } from 'lucide-react'
+import { Match } from '../types/User'
 
 const MatchesPage: React.FC = () => {
-  const { matches } = useAppContext()
-  const [selectedMatch, setSelectedMatch] = useState(null)
+  const { matches, currentUser, isLoading } = useAppContext()
+  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null)
+  const [messages, setMessages] = useState<any[]>([])
+  const [newMessage, setNewMessage] = useState('')
+  const [isSending, setIsSending] = useState(false)
+
+  // Load messages when a match is selected
+  React.useEffect(() => {
+    if (selectedMatch) {
+      const loadMessages = async () => {
+        const { messageDb } = await import('../lib/database')
+        const { data } = await messageDb.getByMatchId(selectedMatch.id)
+        if (data) {
+          setMessages(data.map((msg: any) => ({
+            id: msg.id,
+            senderId: msg.sender_id,
+            receiverId: '', // Not strictly needed for UI if we check senderId
+            content: msg.content,
+            sentAt: new Date(msg.created_at),
+            read: msg.read
+          })))
+        }
+      }
+      loadMessages()
+    }
+  }, [selectedMatch])
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim() || !selectedMatch || !currentUser) return
+
+    setIsSending(true)
+    try {
+      const { messageDb } = await import('../lib/database')
+      const { data } = await messageDb.send(selectedMatch.id, currentUser.id, newMessage)
+
+      if (data) {
+        const sentMsg = {
+          id: data.id,
+          senderId: data.sender_id,
+          receiverId: '',
+          content: data.content,
+          sentAt: new Date(data.created_at),
+          read: data.read
+        }
+        setMessages([...messages, sentMsg])
+        setNewMessage('')
+      }
+    } catch (error) {
+      console.error('Error sending message:', error)
+    } finally {
+      setIsSending(false)
+    }
+  }
 
   const formatDate = (date: Date) => {
     const now = new Date()
     const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60))
-    
+
     if (diffInHours < 1) return 'Just now'
     if (diffInHours < 24) return `${diffInHours}h ago`
     if (diffInHours < 168) return `${Math.floor(diffInHours / 24)}d ago`
     return date.toLocaleDateString()
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tinder-pink"></div>
+      </div>
+    )
   }
 
   if (matches.length === 0) {
@@ -27,14 +87,14 @@ const MatchesPage: React.FC = () => {
 
         {/* Empty state */}
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-          <div className="text-6xl mb-4">ًں’•</div>
+          <div className="text-6xl mb-4">💔</div>
           <h2 className="text-2xl font-bold text-gray-800 mb-4">
             No matches yet
           </h2>
           <p className="text-gray-600 mb-6">
             Start swiping to find people you like!
           </p>
-          <button className="btn-primary">
+          <button className="btn-primary" onClick={() => window.history.back()}>
             Start Swiping
           </button>
         </div>
@@ -85,7 +145,7 @@ const MatchesPage: React.FC = () => {
       <div className="flex-1 overflow-y-auto">
         <div className="p-4">
           <h3 className="text-lg font-semibold text-gray-800 mb-3">Messages</h3>
-          
+
           {matches.map((match) => (
             <motion.div
               key={match.id}
@@ -105,7 +165,7 @@ const MatchesPage: React.FC = () => {
                     <div className="absolute -top-1 -right-1 w-4 h-4 bg-tinder-pink rounded-full" />
                   )}
                 </div>
-                
+
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
                     <h4 className="font-semibold text-gray-800">{match.user.name}</h4>
@@ -113,10 +173,10 @@ const MatchesPage: React.FC = () => {
                       {formatDate(match.lastMessage?.sentAt || match.matchedAt)}
                     </span>
                   </div>
-                  
+
                   <p className="text-sm text-gray-600 truncate">
-                    {match.lastMessage 
-                      ? match.lastMessage.content 
+                    {match.lastMessage
+                      ? match.lastMessage.content
                       : `You matched with ${match.user.name}`
                     }
                   </p>
@@ -129,7 +189,7 @@ const MatchesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Chat Modal (simplified) */}
+      {/* Chat Modal */}
       {selectedMatch && (
         <motion.div
           className="fixed inset-0 bg-black/50 z-50 flex items-end"
@@ -138,13 +198,13 @@ const MatchesPage: React.FC = () => {
           onClick={() => setSelectedMatch(null)}
         >
           <motion.div
-            className="bg-white w-full h-3/4 rounded-t-2xl p-6"
+            className="bg-white w-full h-3/4 rounded-t-2xl p-6 flex flex-col"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 500 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center space-x-3 mb-6">
+            <div className="flex items-center space-x-3 mb-6 border-b pb-4">
               <img
                 src={selectedMatch.user.photos[0]}
                 alt={selectedMatch.user.name}
@@ -158,18 +218,30 @@ const MatchesPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex-1 bg-gray-50 rounded-lg p-4 mb-4">
-              <div className="text-center text-gray-500 text-sm mb-4">
-                Say hello to your new match! ًں‘‹
-              </div>
-              
-              {selectedMatch.lastMessage && (
-                <div className="bg-white rounded-lg p-3 mb-4">
-                  <p className="text-sm">{selectedMatch.lastMessage.content}</p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {formatDate(selectedMatch.lastMessage.sentAt)}
-                  </p>
+            <div className="flex-1 bg-gray-50 rounded-lg p-4 mb-4 overflow-y-auto">
+              {messages.length === 0 ? (
+                <div className="text-center text-gray-500 text-sm mb-4">
+                  Say hello to your new match! 👋
                 </div>
+              ) : (
+                messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`mb-3 flex ${msg.senderId === currentUser?.id ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[80%] p-3 rounded-lg ${msg.senderId === currentUser?.id
+                        ? 'bg-tinder-pink text-white rounded-br-none'
+                        : 'bg-white text-gray-800 rounded-bl-none shadow-sm'
+                        }`}
+                    >
+                      <p className="text-sm">{msg.content}</p>
+                      <p className={`text-xs mt-1 ${msg.senderId === currentUser?.id ? 'text-white/80' : 'text-gray-500'}`}>
+                        {formatDate(new Date(msg.sentAt))}
+                      </p>
+                    </div>
+                  </div>
+                ))
               )}
             </div>
 
@@ -177,10 +249,17 @@ const MatchesPage: React.FC = () => {
               <input
                 type="text"
                 placeholder="Type a message..."
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                 className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-tinder-pink"
               />
-              <button className="bg-tinder-pink text-white px-6 py-2 rounded-full font-semibold">
-                Send
+              <button
+                onClick={handleSendMessage}
+                disabled={isSending}
+                className="bg-tinder-pink text-white px-6 py-2 rounded-full font-semibold disabled:opacity-50"
+              >
+                {isSending ? '...' : 'Send'}
               </button>
             </div>
           </motion.div>

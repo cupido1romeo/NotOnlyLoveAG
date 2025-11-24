@@ -25,9 +25,9 @@ export function useSwipeGesture({ onSwipeLeft, onSwipeRight, threshold = 100 }: 
     currentPos.current = { x: clientX, y: clientY }
     const deltaX = clientX - startPos.current.x
     const deltaY = clientY - startPos.current.y
-    
+
     setDragOffset({ x: deltaX, y: deltaY })
-    
+
     // Calculate rotation based on horizontal movement
     const rotationDegree = (deltaX / 10) * 0.5
     setRotation(Math.max(-15, Math.min(15, rotationDegree)))
@@ -37,8 +37,7 @@ export function useSwipeGesture({ onSwipeLeft, onSwipeRight, threshold = 100 }: 
     if (!isDragging) return
 
     const deltaX = currentPos.current.x - startPos.current.x
-    const deltaY = currentPos.current.y - startPos.current.y
-    
+
     // Check if swipe distance exceeds threshold
     if (Math.abs(deltaX) > threshold) {
       if (deltaX > 0) {

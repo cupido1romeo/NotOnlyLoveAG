@@ -64,4 +64,6 @@ export interface AppState {
   matches: Match[]
   swipeHistory: SwipeAction[]
   language: Language
+  isLoading: boolean
+  error: string | null
 }

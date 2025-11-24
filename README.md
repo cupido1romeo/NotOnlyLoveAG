@@ -1,4 +1,4 @@
-# NotOnlyLove - نوت أونلي لوف
+`````# NotOnlyLove - نوت أونلي لوف
 
 A modern dating app for young Saudis built with React, TypeScript, Tailwind CSS, and Supabase. Features swipe gestures, matching, messaging, profile management with full Arabic/RTL support and Saudi cultural context.
 

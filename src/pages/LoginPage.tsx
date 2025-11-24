@@ -230,6 +230,32 @@ const LoginPage: React.FC = () => {
           </div>
         </motion.div>
       )}
+      {/* Dev Tool: Seed DB */}
+      <div className="absolute top-4 right-4 z-50">
+        <button
+          onClick={async (e) => {
+            const btn = e.currentTarget
+            btn.disabled = true
+            btn.textContent = 'Seeding...'
+            try {
+              const { seedUsers } = await import('../utils/seedUsers')
+              await seedUsers()
+              btn.textContent = 'Done!'
+              setTimeout(() => {
+                btn.textContent = 'Seed DB'
+                btn.disabled = false
+              }, 3000)
+            } catch (err) {
+              console.error(err)
+              btn.textContent = 'Error'
+              btn.disabled = false
+            }
+          }}
+          className="bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-50 hover:opacity-100 disabled:opacity-75"
+        >
+          Seed DB
+        </button>
+      </div>
     </div>
   )
 }

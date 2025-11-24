@@ -10,22 +10,22 @@ export class RegistrationService {
       const userData = {
         id: user.id,
         email: user.email!,
-        name: registrationData.basicInfo.name,
-        age: registrationData.basicInfo.age,
-        gender: registrationData.basicInfo.gender,
+        name: registrationData.basicInfo.name!,
+        age: registrationData.basicInfo.age!,
+        gender: registrationData.basicInfo.gender!,
         bio: registrationData.bio || '',
         location_lat: registrationData.location.coordinates?.lat,
         location_lng: registrationData.location.coordinates?.lng,
         city: registrationData.location.city || registrationData.location.name,
         country: registrationData.location.country,
-        looking_for_gender: registrationData.preferences.lookingForGender,
-        looking_for_age_min: registrationData.preferences.lookingForAgeRange.min,
-        looking_for_age_max: registrationData.preferences.lookingForAgeRange.max
+        looking_for_gender: registrationData.preferences.lookingForGender!,
+        looking_for_age_min: registrationData.preferences.lookingForAgeRange?.min ?? 18,
+        looking_for_age_max: registrationData.preferences.lookingForAgeRange?.max ?? 50
       }
 
       // Check if user exists
       const { data: existingUser } = await userDb.getById(user.id)
-      
+
       let userResult
       if (existingUser) {
         userResult = await userDb.update(user.id, userData)
@@ -41,7 +41,7 @@ export class RegistrationService {
       if (registrationData.photos && registrationData.photos.length > 0) {
         // First, upload photos to Supabase Storage
         const photoUrls = await this.uploadPhotos(user.id, registrationData.photos)
-        
+
         // Then save photo records to database
         for (let i = 0; i < photoUrls.length; i++) {
           const photoResult = await photoDb.add(
@@ -50,7 +50,7 @@ export class RegistrationService {
             i === 0, // First photo is primary
             i
           )
-          
+
           if (photoResult.error) {
             console.error(`Failed to save photo ${i}:`, photoResult.error)
           }
@@ -63,14 +63,14 @@ export class RegistrationService {
         const { data: allInterests } = await interestDb.getAll()
         if (allInterests) {
           const selectedInterestIds = allInterests
-            .filter(interest => 
-              registrationData.interests.includes(interest.name) || 
+            .filter((interest: { name: string; name_ar: string }) =>
+              registrationData.interests.includes(interest.name) ||
               registrationData.interests.includes(interest.name_ar)
             )
-            .map(interest => interest.id)
+            .map((interest: { id: string }) => interest.id)
 
           const interestResult = await interestDb.replaceUserInterests(user.id, selectedInterestIds)
-          
+
           if (interestResult.error) {
             console.error('Failed to save interests:', interestResult.error)
           }
@@ -86,9 +86,9 @@ export class RegistrationService {
       return { success: true, data: completeResult.data }
     } catch (error) {
       console.error('Registration completion failed:', error)
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : 'Unknown error occurred' 
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error occurred'
       }
     }
   }
@@ -99,7 +99,7 @@ export class RegistrationService {
         // Create a unique filename
         const fileExt = photo.file.name.split('.').pop()
         const fileName = `${userId}/photo_${index}_${Date.now()}.${fileExt}`
-        
+
         // Upload to Supabase Storage
         const { data, error } = await supabase.storage
           .from('user-photos')
@@ -113,11 +113,11 @@ export class RegistrationService {
         }
 
         // Get public URL
-        const { data: urlData } = supabase.storage
+        const urlData = supabase.storage
           .from('user-photos')
           .getPublicUrl(fileName)
 
-        return urlData.publicUrl
+        return urlData.data.publicUrl
       } catch (error) {
         console.error(`Failed to upload photo ${index}:`, error)
         // Return the preview URL as fallback (this won't work in production)
