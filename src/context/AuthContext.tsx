@@ -111,16 +111,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
           timeoutPromise
         ])
 
-        console.log('AuthContext: Initial session data:', data)
-        setSession(data.session)
-        setUser(data.session?.user ?? null)
-
-        if (data.session?.user) {
-          console.log('AuthContext: User found, loading profile:', data.session.user.id)
-          // Don't await profile loading to prevent blocking the UI
-          loadUserProfile(data.session.user.id).catch(e => console.error('Profile load error:', e))
-        } else {
-          console.log('AuthContext: No user in initial session')
+        // If no session and we are in development, attempt auto‑login using env vars
+        if (!data.session?.user && process.env.NODE_ENV === 'development') {
+          const devEmail = import.meta.env.VITE_DEV_AUTO_LOGIN_EMAIL
+          const devPass = import.meta.env.VITE_DEV_AUTO_LOGIN_PASSWORD
+          if (devEmail && devPass) {
+            console.log('AuthContext: No session – attempting dev auto‑login')
+            const { error } = await auth.signIn(devEmail, devPass)
+            if (error) {
+              console.error('Dev auto‑login failed:', error)
+            } else {
+              // The auth state change listener will pick up the new session
+            }
+          }
         }
       } catch (error) {
         console.error('AuthContext: Error getting initial session:', error)
